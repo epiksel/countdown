@@ -25,8 +25,22 @@
 			$.error('Date is not defined.');
 		}
 
-		// Throw error if date is set incorectly
-		if (!Date.parse(settings.date)) {
+		// Safari may reject slash dates. Use local time to match currentDate().
+		var parts = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(settings.date);
+		var target_date;
+		if (parts) {
+			target_date = new Date(0);
+			target_date.setFullYear(+parts[3], parts[1] - 1, +parts[2]);
+			target_date.setHours(+parts[4] || 0, +parts[5] || 0, +parts[6] || 0, 0);
+		} else {
+			target_date = new Date(settings.date);
+		}
+
+		// Date silently rolls invalid days and times forward.
+		if (isNaN(target_date.getTime()) || (parts && (
+			target_date.getMonth() !== parts[1] - 1 || target_date.getDate() !== +parts[2] ||
+			parts[4] > 23 || parts[5] > 59 || parts[6] > 59
+		))) {
 			$.error('Incorrect date format, it should look like this, 12/24/2012 12:00:00.');
 		}
 
@@ -54,8 +68,7 @@
 		 * Main countdown function that calculates everything
 		 */
 		function countdown() {
-			var target_date = new Date(settings.date), // set target date
-				current_date = currentDate(); // get fixed current date
+			var current_date = currentDate(); // get fixed current date
 
 			// difference of dates
 			var difference = target_date - current_date;
